@@ -9,7 +9,7 @@ const K = (() => {
   K.ctx = ctx;
   let s = 1, ox = 0, oy = 0, dpr = 1;
   function fit() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
     const w = innerWidth, h = innerHeight;
     // phones: keep the game below the app's top bar, which sits over the page
     const top = window.KIT_TOP && matchMedia('(pointer: coarse)').matches ? window.KIT_TOP : 0;
@@ -109,9 +109,10 @@ const K = (() => {
     c.lineWidth = Math.max(3, size * 0.2); c.strokeStyle = OUT; c.strokeText(t, x, y);
     c.fillStyle = col; c.fillText(t, x, y);
   };
+  K.layerQ = () => Math.max(1, Math.min(4, Math.ceil(s * dpr))); // pre-drawn layers match the real screen sharpness
   K.layer = fn => {
-    const l = document.createElement('canvas'); l.width = W * 2; l.height = H * 2;
-    const c = l.getContext('2d'); c.scale(2, 2); fn(c); return l;
+    const q = K.layerQ(), l = document.createElement('canvas'); l.width = W * q; l.height = H * q;
+    const c = l.getContext('2d'); c.scale(q, q); fn(c); return l;
   };
   K.paintGrass = (c, base, seed = 7) => {
     const r = K.rng(seed);

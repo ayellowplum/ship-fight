@@ -32,8 +32,8 @@
   ];
   const FOES = [
     { name: 'Sniper', core: 1.04, line: 'Long railgun, thick nose, slow to turn. Get behind it.', rows: ['A0 A0 L0 A0 A0', 'K3 A0 G0 A0 K1', '. F0 C0 F0 .', 'A2 T2 A2 T2 A2'], ai: { range: 320, dodge: 0.5, cover: 0.4, flank: 0 } },
-    { name: 'Brawler', core: 1.03, line: 'Flak all over, fast. Keep your distance.', rows: ['K0 A0 A0 A0 K0', 'K3 A0 A0 A0 K1', 'T3 A0 C0 A0 T1', 'T2 T2 A0 T2 T2'], ai: { range: 90, dodge: 0.5, cover: 0, flank: 0.8 } },
-    { name: 'Rocketeer', core: 0.83, line: 'Hides behind rocks and lobs rockets.', rows: ['. F0 G0 F0 .', 'P3 F0 F0 F0 P1', 'G3 F0 C0 F0 G1', '. T2 F0 T2 .'], ai: { range: 260, dodge: 0.4, cover: 0.9, flank: 0 } },
+    { name: 'Brawler', core: 0.85, line: 'Flak all over, fast. Keep your distance.', rows: ['K0 A0 A0 A0 K0', 'K3 A0 A0 A0 K1', 'T3 A0 C0 A0 T1', 'T2 T2 A0 T2 T2'], ai: { range: 90, dodge: 0.5, cover: 0, flank: 0.8 } },
+    { name: 'Rocketeer', core: 1.0, line: 'Hides behind rocks and lobs rockets.', rows: ['. F0 G0 F0 .', 'P3 F0 F0 F0 P1', 'G3 F0 C0 F0 G1', '. T2 F0 T2 .'], ai: { range: 260, dodge: 0.4, cover: 0.9, flank: 0 } },
   ];
   const TOP = 36, BOT = H - 2, CY = 218; // CY: arena centre; every arena is point-mirrored through (W/2, CY)
   // each arena lists one half; the other half is the same rocks turned 180 degrees round the centre
@@ -56,6 +56,7 @@
   const INTRO = 3, LATE = 10;
   const DRAG_SPEED = 0.5; // sliding your ship is gentle: about 30% slower than the old drag
   const SPEED = 0.65; // calmer ships: movement is positioning, not twitching
+  const ARMOR_BLEED = 0.15; // armour soaks hits: only 15% reaches the core (other blocks pass on 50%)
   const DMG = 0.45, BLEED = 0.5, AUTOFIRE = 3, RAIL = 10;
   const FIRE = { x: W - 150, y: H - 92, w: 130, h: 72 }, JOY = { x: 100, y: H - 95, r: 55 };
   const keys = new Set();
@@ -164,7 +165,7 @@
     const p = s.parts[k]; if (!p || s.dead) return;
     d *= DMG; const late = S.t < LATE ? 2 : 1; p.hp -= p.t === 'C' ? d * late : d; p.flash = 0.09;
     if (d > 0 && S.first === null) S.first = 120 - S.t;
-    if (p.t !== 'C') { const ck = coreKey(s); if (ck) { s.parts[ck].hp -= d * BLEED * late; s.parts[ck].flash = 0.05; if (s.parts[ck].hp <= 0) { hurt(s, ck, 0, fromX, fromY); return; } } }
+    if (p.t !== 'C') { const ck = coreKey(s); if (ck) { s.parts[ck].hp -= d * (p.t === 'A' ? ARMOR_BLEED : BLEED) * late; s.parts[ck].flash = 0.05; if (s.parts[ck].hp <= 0) { hurt(s, ck, 0, fromX, fromY); return; } } }
     if (s.team === 'foe') { // tell the player when the back is soft
       const back = Math.cos(wrap(Math.atan2(fromY - s.y, fromX - s.x) - s.ang)) < -0.3;
       if (back && d >= 1) hint('flank', 'Hitting their back: no armour there!');
@@ -441,7 +442,7 @@
       c.restore();
     }
   };
-  const bgs = {}; const BG = () => bgs[arena] || (bgs[arena] = K.layer(drawBg));
+  const bgs = {}; const BG = () => { const k = arena + ':' + K.layerQ(); return bgs[k] || (bgs[k] = K.layer(drawBg)); }; // redrawn when the screen size changes
 
   function drawShip(c, s) {
     if (s.dead) return;
